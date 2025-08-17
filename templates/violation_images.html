@@ -73,7 +73,7 @@
                         <div class="col-md-6 col-lg-4">
                             <div class="card violation-image-card">
                                 <div class="card-body p-2">
-                                    <img src="{{ url_for('download_file', filename=image) }}" 
+                                    <img src="{{ url_for('view_file', filename=image) }}" 
                                          class="img-fluid rounded violation-image" 
                                          alt="Violation Evidence"
                                          data-bs-toggle="modal" 
@@ -107,7 +107,7 @@
                                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                     </div>
                                     <div class="modal-body text-center">
-                                        <img src="{{ url_for('download_file', filename=image) }}" 
+                                        <img src="{{ url_for('view_file', filename=image) }}" 
                                              class="img-fluid rounded" 
                                              alt="Violation Evidence">
                                         <p class="mt-3 text-muted">{{ image }}</p>

@@ -89,7 +89,7 @@
                                     </h6>
                                     <div class="video-placeholder">
                                         <video class="w-100" controls>
-                                            <source src="{{ url_for('download_file', filename=analysis.original_filename) }}" type="video/mp4">
+                                            <source src="{{ url_for('view_file', filename=analysis.original_filename) }}" type="video/mp4">
                                             Your browser does not support the video tag.
                                         </video>
                                     </div>
@@ -103,7 +103,7 @@
                                     </h6>
                                     <div class="video-placeholder">
                                         <video class="w-100" controls>
-                                            <source src="{{ url_for('download_file', filename=analysis.processed_filename) }}" type="video/mp4">
+                                            <source src="{{ url_for('view_file', filename=analysis.processed_filename) }}" type="video/mp4">
                                             Your browser does not support the video tag.
                                         </video>
                                     </div>

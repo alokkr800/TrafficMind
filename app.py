@@ -194,7 +194,7 @@ def process_video():
             # Save results to session or database for results page
             from models import VideoAnalysis
             analysis = VideoAnalysis()
-            analysis.original_filename = file.filename
+            analysis.original_filename = filename  # Use the saved filename with timestamp
             analysis.processed_filename = results.get('processed_video')
             analysis.vehicle_count = results.get('vehicle_count', 0)
             analysis.violations_detected = results.get('violations_count', 0)
@@ -257,6 +257,26 @@ def download_file(filename):
         flash('Error downloading file', 'error')
         return redirect(url_for('home'))
 
+@app.route('/view/<path:filename>')
+def view_file(filename):
+    """View/stream files in browser (videos, images)"""
+    try:
+        # Check both upload and processed directories
+        file_path = None
+        if os.path.exists(os.path.join(app.config['PROCESSED_FOLDER'], filename)):
+            file_path = os.path.join(app.config['PROCESSED_FOLDER'], filename)
+        elif os.path.exists(os.path.join(app.config['UPLOAD_FOLDER'], filename)):
+            file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        
+        if file_path:
+            return send_file(file_path)
+        else:
+            abort(404)
+            
+    except Exception as e:
+        logging.error(f"Error viewing file: {str(e)}")
+        abort(404)
+
 @app.route('/api/processing_status/<int:analysis_id>')
 def processing_status(analysis_id):
     """API endpoint to check processing status"""
@@ -290,8 +310,28 @@ def violation_images(analysis_id):
             try:
                 analysis_results = eval(analysis.analysis_data)  # In production, use json.loads
                 violation_images = analysis_results.get('violation_images', [])
-            except:
-                pass
+                
+                # If no violation images in data, check if they exist in processed folder
+                if not violation_images and analysis.processed_filename:
+                    # Look for violation images based on the processed filename pattern
+                    base_name = analysis.processed_filename.replace('processed_', '').replace('.mp4', '')
+                    
+                    # Find all violation images for this analysis
+                    import glob
+                    pattern = os.path.join(app.config['PROCESSED_FOLDER'], f'violation_{base_name}_frame_*.jpg')
+                    found_images = glob.glob(pattern)
+                    violation_images = [os.path.basename(img) for img in found_images]
+                    
+            except Exception as e:
+                logging.error(f"Error parsing analysis data: {str(e)}")
+                
+                # Fallback: try to find violation images by pattern
+                if analysis.processed_filename:
+                    base_name = analysis.processed_filename.replace('processed_', '').replace('.mp4', '')
+                    import glob
+                    pattern = os.path.join(app.config['PROCESSED_FOLDER'], f'violation_{base_name}_frame_*.jpg')
+                    found_images = glob.glob(pattern)
+                    violation_images = [os.path.basename(img) for img in found_images]
         
         return render_template('violation_images.html', 
                              analysis=analysis,
