@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Violation Images - AI Traffic Analysis System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="display-6 fw-bold">
+                        <i class="fas fa-exclamation-triangle text-warning me-3"></i>
+                        Violation Images
+                    </h1>
+                    <p class="lead text-muted mb-0">
+                        Captured violations from: <strong>{{ analysis.original_filename }}</strong>
+                    </p>
+                </div>
+                <div class="text-end">
+                    <a href="{{ url_for('results', analysis_id=analysis.id) }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Results
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Violation Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card stats-card text-center">
+                <div class="card-body">
+                    <i class="fas fa-camera fa-2x text-primary mb-2"></i>
+                    <h4 class="fw-bold">{{ violation_images|length }}</h4>
+                    <p class="text-muted mb-0">Violation Images</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stats-card text-center">
+                <div class="card-body">
+                    <i class="fas fa-exclamation-circle fa-2x text-warning mb-2"></i>
+                    <h4 class="fw-bold">{{ analysis.violations_detected }}</h4>
+                    <p class="text-muted mb-0">Total Violations</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stats-card text-center">
+                <div class="card-body">
+                    <i class="fas fa-traffic-light fa-2x {% if analysis.traffic_signal_status == 'RED' %}text-danger{% elif analysis.traffic_signal_status == 'YELLOW' %}text-warning{% else %}text-success{% endif %} mb-2"></i>
+                    <h4 class="fw-bold">{{ analysis.traffic_signal_status }}</h4>
+                    <p class="text-muted mb-0">Signal Status</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Violation Images Gallery -->
+    {% if violation_images %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-images me-2"></i>Violation Evidence Gallery
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        {% for image in violation_images %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card violation-image-card">
+                                <div class="card-body p-2">
+                                    <img src="{{ url_for('download_file', filename=image) }}" 
+                                         class="img-fluid rounded violation-image" 
+                                         alt="Violation Evidence"
+                                         data-bs-toggle="modal" 
+                                         data-bs-target="#imageModal{{ loop.index }}">
+                                    <div class="mt-2">
+                                        <small class="text-muted">
+                                            <i class="fas fa-file me-1"></i>{{ image }}
+                                        </small>
+                                    </div>
+                                </div>
+                                <div class="card-footer bg-transparent">
+                                    <div class="d-grid">
+                                        <a href="{{ url_for('download_file', filename=image) }}" 
+                                           class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-download me-2"></i>Download
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Image Modal -->
+                        <div class="modal fade" id="imageModal{{ loop.index }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">
+                                            <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                                            Violation Evidence
+                                        </h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body text-center">
+                                        <img src="{{ url_for('download_file', filename=image) }}" 
+                                             class="img-fluid rounded" 
+                                             alt="Violation Evidence">
+                                        <p class="mt-3 text-muted">{{ image }}</p>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                        <a href="{{ url_for('download_file', filename=image) }}" 
+                                           class="btn btn-primary">
+                                            <i class="fas fa-download me-2"></i>Download Image
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-image fa-4x text-muted mb-3"></i>
+                    <h4 class="text-muted">No Violation Images Available</h4>
+                    <p class="text-muted">No violations were captured during the analysis of this video.</p>
+                    <a href="{{ url_for('results', analysis_id=analysis.id) }}" class="btn btn-primary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Results
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Action Buttons -->
+    <div class="row mt-4">
+        <div class="col-12 text-center">
+            <a href="{{ url_for('results', analysis_id=analysis.id) }}" class="btn btn-outline-secondary btn-lg me-3">
+                <i class="fas fa-chart-line me-2"></i>View Full Analysis
+            </a>
+            <a href="{{ url_for('upload') }}" class="btn btn-primary btn-lg">
+                <i class="fas fa-upload me-2"></i>Analyze New Video
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+.violation-image-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    border: 2px solid transparent;
+}
+
+.violation-image-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    border-color: var(--bs-warning);
+}
+
+.violation-image {
+    cursor: pointer;
+    transition: opacity 0.3s ease;
+    max-height: 200px;
+    width: 100%;
+    object-fit: cover;
+}
+
+.violation-image:hover {
+    opacity: 0.8;
+}
+</style>
+{% endblock %}

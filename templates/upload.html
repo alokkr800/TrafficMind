@@ -116,6 +116,34 @@
                 </div>
             </div>
 
+            <!-- Demo Section -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-play-circle me-2"></i>Try Demo
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h6 class="text-primary">
+                                <i class="fas fa-video me-2"></i>Don't have a traffic video?
+                            </h6>
+                            <p class="mb-0 text-muted">
+                                Test the system with our demo traffic video featuring moving vehicles and traffic signals.
+                            </p>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="d-grid">
+                                <button class="btn btn-success" onclick="createDemoVideo()">
+                                    <i class="fas fa-magic me-2"></i>Generate Demo Video
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Tips Section -->
             <div class="alert alert-info mt-4">
                 <h6 class="alert-heading">
@@ -249,5 +277,47 @@ document.addEventListener('DOMContentLoaded', function() {
         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
     }
 });
+
+// Demo video creation
+function createDemoVideo() {
+    const demoBtn = document.querySelector('button[onclick="createDemoVideo()"]');
+    const originalText = demoBtn.innerHTML;
+    
+    demoBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Creating Demo...';
+    demoBtn.disabled = true;
+    
+    fetch('/create_demo_video')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                TrafficAnalysis.showNotification('Demo video created successfully! You can now use it for testing.', 'success');
+                
+                // Simulate file selection with demo video
+                const fileInput = document.getElementById('video');
+                const fileName = document.getElementById('fileName');
+                const fileSize = document.getElementById('fileSize');
+                const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+                const fileInfo = document.getElementById('fileInfo');
+                
+                // Show file info
+                fileName.textContent = data.filename;
+                fileSize.textContent = 'Demo Video (approx. 500KB)';
+                uploadPlaceholder.classList.add('d-none');
+                fileInfo.classList.remove('d-none');
+                
+                TrafficAnalysis.showNotification('Demo video is ready! Click "Start AI Analysis" to process it.', 'info');
+            } else {
+                TrafficAnalysis.showNotification('Error creating demo video: ' + data.error, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            TrafficAnalysis.showNotification('Error creating demo video. Please try again.', 'error');
+        })
+        .finally(() => {
+            demoBtn.innerHTML = originalText;
+            demoBtn.disabled = false;
+        });
+}
 </script>
 {% endblock %}

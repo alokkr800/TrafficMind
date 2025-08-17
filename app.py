@@ -82,6 +82,70 @@ def home():
 def upload():
     return render_template('upload.html')
 
+@app.route('/create_demo_video')
+def create_demo_video():
+    """Create a demo video for testing purposes"""
+    try:
+        import cv2
+        import numpy as np
+        
+        # Create a simple demo video with moving rectangles (simulating vehicles)
+        demo_filename = f"demo_traffic_{datetime.now().strftime('%Y%m%d_%H%M%S')}.mp4"
+        demo_path = os.path.join(app.config['UPLOAD_FOLDER'], demo_filename)
+        
+        # Video properties
+        width, height = 640, 480
+        fps = 30
+        duration = 5  # 5 seconds
+        total_frames = fps * duration
+        
+        # Create video writer
+        fourcc = cv2.VideoWriter.fourcc(*'mp4v')
+        out = cv2.VideoWriter(demo_path, fourcc, fps, (width, height))
+        
+        for frame_num in range(total_frames):
+            # Create a frame with a road background
+            frame = np.zeros((height, width, 3), dtype=np.uint8)
+            frame[:] = (50, 50, 50)  # Dark gray road
+            
+            # Draw road lines
+            cv2.line(frame, (0, height//2), (width, height//2), (255, 255, 255), 2)
+            cv2.line(frame, (width//2, 0), (width//2, height), (255, 255, 0), 3)
+            
+            # Add moving vehicles (rectangles)
+            vehicle1_x = (frame_num * 3) % (width + 100) - 50
+            vehicle2_x = width - ((frame_num * 2) % (width + 80))
+            
+            if 0 <= vehicle1_x <= width - 60:
+                cv2.rectangle(frame, (vehicle1_x, height//2 - 40), 
+                            (vehicle1_x + 60, height//2 - 10), (0, 0, 255), -1)
+                cv2.putText(frame, "CAR", (vehicle1_x + 10, height//2 - 20), 
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+            
+            if 0 <= vehicle2_x <= width - 80:
+                cv2.rectangle(frame, (vehicle2_x, height//2 + 10), 
+                            (vehicle2_x + 80, height//2 + 40), (0, 255, 0), -1)
+                cv2.putText(frame, "TRUCK", (vehicle2_x + 10, height//2 + 30), 
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+            
+            # Add traffic light simulation
+            signal_color = ["RED", "YELLOW", "GREEN"][((frame_num // 30) % 3)]
+            signal_rgb = {"RED": (0, 0, 255), "YELLOW": (0, 255, 255), "GREEN": (0, 255, 0)}[signal_color]
+            cv2.circle(frame, (50, 50), 20, signal_rgb, -1)
+            cv2.putText(frame, signal_color, (10, 80), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+            
+            out.write(frame)
+        
+        out.release()
+        cv2.destroyAllWindows()
+        
+        flash(f'Demo video created: {demo_filename}', 'success')
+        return jsonify({'success': True, 'filename': demo_filename, 'path': demo_path})
+        
+    except Exception as e:
+        logging.error(f"Error creating demo video: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @app.route('/process_video', methods=['POST'])
 def process_video():
     try:
@@ -137,6 +201,7 @@ def process_video():
             analysis.traffic_signal_status = results.get('traffic_signal_status', 'Unknown')
             analysis.processing_time = results.get('processing_time', 0)
             analysis.analysis_data = str(results)
+            analysis.processing_completed = datetime.now()
             
             db.session.add(analysis)
             db.session.commit()
@@ -209,6 +274,33 @@ def processing_status(analysis_id):
     except Exception as e:
         logging.error(f"Error getting processing status: {str(e)}")
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
+@app.route('/violation_images/<int:analysis_id>')
+def violation_images(analysis_id):
+    """Display violation images for an analysis"""
+    try:
+        from models import VideoAnalysis
+        import json
+        
+        analysis = VideoAnalysis.query.get_or_404(analysis_id)
+        
+        # Parse analysis data to get violation images
+        violation_images = []
+        if analysis.analysis_data:
+            try:
+                analysis_results = eval(analysis.analysis_data)  # In production, use json.loads
+                violation_images = analysis_results.get('violation_images', [])
+            except:
+                pass
+        
+        return render_template('violation_images.html', 
+                             analysis=analysis,
+                             violation_images=violation_images)
+    
+    except Exception as e:
+        logging.error(f"Error loading violation images: {str(e)}")
+        flash('Error loading violation images', 'error')
+        return redirect(url_for('home'))
 
 @app.errorhandler(413)
 def too_large(e):

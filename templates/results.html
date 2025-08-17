@@ -236,10 +236,10 @@
                         {% if analysis.violations_detected > 0 %}
                         <div class="col-md-4">
                             <div class="d-grid">
-                                <button class="btn btn-warning" onclick="generateViolationReport()">
-                                    <i class="fas fa-file-image me-2"></i>
-                                    Generate Violation Images
-                                </button>
+                                <a href="{{ url_for('violation_images', analysis_id=analysis.id) }}" class="btn btn-warning">
+                                    <i class="fas fa-images me-2"></i>
+                                    View Violation Images
+                                </a>
                             </div>
                         </div>
                         {% endif %}
