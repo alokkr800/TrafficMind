@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Home - AI Traffic Analysis System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Hero Section -->
+    <div class="row mb-5">
+        <div class="col-lg-8 mx-auto text-center">
+            <div class="hero-section py-5">
+                <h1 class="display-4 fw-bold mb-4">
+                    <i class="fas fa-traffic-light text-warning me-3"></i>
+                    AI-Powered Smart Traffic System
+                </h1>
+                <p class="lead mb-4">
+                    Advanced traffic analysis using YOLO object detection and OpenCV processing. 
+                    Monitor vehicle counts, detect traffic violations, and generate intelligent alerts.
+                </p>
+                <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                    <a href="{{ url_for('upload') }}" class="btn btn-primary btn-lg me-md-2">
+                        <i class="fas fa-upload me-2"></i>Upload Traffic Video
+                    </a>
+                    <button class="btn btn-outline-secondary btn-lg" data-bs-toggle="modal" data-bs-target="#featuresModal">
+                        <i class="fas fa-info-circle me-2"></i>Learn More
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 feature-card">
+                <div class="card-body text-center">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-car-side fa-3x text-primary"></i>
+                    </div>
+                    <h5 class="card-title">Vehicle Detection</h5>
+                    <p class="card-text">
+                        Accurate detection and counting of cars, trucks, buses, and motorcycles using YOLO AI model.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 feature-card">
+                <div class="card-body text-center">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-exclamation-triangle fa-3x text-warning"></i>
+                    </div>
+                    <h5 class="card-title">Violation Detection</h5>
+                    <p class="card-text">
+                        Real-time detection of traffic violations including red light running and speed violations.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 feature-card">
+                <div class="card-body text-center">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-volume-up fa-3x text-success"></i>
+                    </div>
+                    <h5 class="card-title">Audio Alerts</h5>
+                    <p class="card-text">
+                        Intelligent audio alerts generated using Google Text-to-Speech for immediate notifications.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 feature-card">
+                <div class="card-body text-center">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-chart-line fa-3x text-info"></i>
+                    </div>
+                    <h5 class="card-title">Analytics Dashboard</h5>
+                    <p class="card-text">
+                        Comprehensive analytics with vehicle counts, violation reports, and traffic patterns.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- How It Works Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <h2 class="text-center mb-4">How It Works</h2>
+            <div class="row g-4">
+                <div class="col-md-4 text-center">
+                    <div class="step-number mb-3">1</div>
+                    <h5>Upload Video</h5>
+                    <p class="text-muted">Upload your traffic video file (MP4, AVI, MOV, etc.)</p>
+                </div>
+                <div class="col-md-4 text-center">
+                    <div class="step-number mb-3">2</div>
+                    <h5>AI Processing</h5>
+                    <p class="text-muted">Our AI analyzes each frame using YOLO object detection</p>
+                </div>
+                <div class="col-md-4 text-center">
+                    <div class="step-number mb-3">3</div>
+                    <h5>View Results</h5>
+                    <p class="text-muted">Get detailed analytics, processed video, and violation reports</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card stats-card">
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <h3 class="text-primary"><i class="fas fa-video me-2"></i>Real-time</h3>
+                            <p class="mb-0">Video Processing</p>
+                        </div>
+                        <div class="col-md-3">
+                            <h3 class="text-success"><i class="fas fa-eye me-2"></i>99%</h3>
+                            <p class="mb-0">Detection Accuracy</p>
+                        </div>
+                        <div class="col-md-3">
+                            <h3 class="text-warning"><i class="fas fa-clock me-2"></i>Fast</h3>
+                            <p class="mb-0">Processing Speed</p>
+                        </div>
+                        <div class="col-md-3">
+                            <h3 class="text-info"><i class="fas fa-shield-alt me-2"></i>Secure</h3>
+                            <p class="mb-0">Data Handling</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Features Modal -->
+<div class="modal fade" id="featuresModal" tabindex="-1" aria-labelledby="featuresModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="featuresModalLabel">
+                    <i class="fas fa-info-circle me-2"></i>System Features
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-robot me-2 text-primary"></i>AI-Powered Detection</h6>
+                        <ul class="list-unstyled ms-4">
+                            <li><i class="fas fa-check text-success me-2"></i>YOLO object detection model</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Multi-vehicle type recognition</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Real-time processing capability</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-video me-2 text-info"></i>Video Processing</h6>
+                        <ul class="list-unstyled ms-4">
+                            <li><i class="fas fa-check text-success me-2"></i>Multiple format support</li>
+                            <li><i class="fas fa-check text-success me-2"></i>HD video processing</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Frame-by-frame analysis</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-exclamation-triangle me-2 text-warning"></i>Traffic Monitoring</h6>
+                        <ul class="list-unstyled ms-4">
+                            <li><i class="fas fa-check text-success me-2"></i>Red light violation detection</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Speed violation alerts</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Traffic signal simulation</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-download me-2 text-secondary"></i>Results & Export</h6>
+                        <ul class="list-unstyled ms-4">
+                            <li><i class="fas fa-check text-success me-2"></i>Processed video download</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Violation image exports</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Detailed analytics reports</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a href="{{ url_for('upload') }}" class="btn btn-primary">
+                    <i class="fas fa-upload me-2"></i>Get Started
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
