@@ -53,22 +53,50 @@ class TrafficProcessor:
                 'vase', 'scissors', 'teddy bear', 'hair drier', 'toothbrush'
             ]
             
+            # Traffic-relevant objects we want to detect and track
+            self.traffic_objects = ['person', 'bicycle', 'car', 'motorcycle', 'bus', 'truck', 'traffic light']
+            self.vehicle_classes = ['car', 'motorcycle', 'bus', 'truck', 'bicycle']
+            
+            # Traffic signal position (will be detected or set to center)
+            self.traffic_signal_position = None
+            
             logging.info("YOLO model configuration loaded")
             
         except Exception as e:
             logging.error(f"Error loading YOLO model: {str(e)}")
             raise
     
-    def detect_vehicles(self, frame):
-        """Detect vehicles in a frame using computer vision techniques"""
+    def calculate_distance(self, point1, point2):
+        """Calculate Euclidean distance between two points"""
+        return np.sqrt((point1[0] - point2[0])**2 + (point1[1] - point2[1])**2)
+    
+    def get_object_color(self, class_name):
+        """Get color for different object types"""
+        colors = {
+            'person': (255, 0, 0),      # Blue
+            'bicycle': (0, 255, 255),   # Yellow
+            'car': (0, 255, 0),         # Green
+            'motorcycle': (255, 0, 255), # Magenta
+            'bus': (0, 0, 255),         # Red
+            'truck': (255, 128, 0),     # Orange
+            'traffic light': (128, 255, 128) # Light Green
+        }
+        return colors.get(class_name, (255, 255, 255))
+    
+    def detect_traffic_objects(self, frame):
+        """Detect all traffic-relevant objects in a frame using computer vision techniques"""
         try:
             height, width = frame.shape[:2]
             detections = []
             
+            # Set traffic signal position (center top of frame if not detected)
+            if self.traffic_signal_position is None:
+                self.traffic_signal_position = (width // 2, 50)
+            
             # Convert to grayscale for processing
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             
-            # Use background subtraction and contour detection for basic vehicle detection
+            # Use background subtraction and contour detection for object detection
             # This is a simplified approach - in production, you'd use actual YOLO weights
             
             # Apply Gaussian blur to reduce noise
@@ -81,51 +109,85 @@ class TrafficProcessor:
             # Find contours
             contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
             
-            # Filter contours that could be vehicles
+            # Filter contours that could be traffic objects
             for contour in contours:
                 area = cv2.contourArea(contour)
+                x, y, w, h = cv2.boundingRect(contour)
+                aspect_ratio = w / h if h > 0 else 0
                 
-                # Filter by area (vehicles should be reasonably sized)
-                if 2000 < area < 50000:
-                    x, y, w, h = cv2.boundingRect(contour)
+                # Classify based on size and aspect ratio
+                detected_object = None
+                
+                # Large vehicles (cars, trucks, buses)
+                if 2000 < area < 50000 and 0.8 < aspect_ratio < 4.0:
+                    if area > 15000:
+                        detected_object = {'class_name': 'bus', 'class_id': 5}
+                    elif area > 8000:
+                        detected_object = {'class_name': 'truck', 'class_id': 7}
+                    elif aspect_ratio > 2.0:
+                        detected_object = {'class_name': 'car', 'class_id': 2}
+                    else:
+                        detected_object = {'class_name': 'motorcycle', 'class_id': 3}
+                
+                # Smaller objects (people, bicycles)
+                elif 500 < area < 5000:
+                    if aspect_ratio > 1.5:
+                        detected_object = {'class_name': 'bicycle', 'class_id': 1}
+                    elif 0.4 < aspect_ratio < 1.2:
+                        detected_object = {'class_name': 'person', 'class_id': 0}
+                
+                # Traffic lights (small, square/circular objects near top)
+                elif 100 < area < 2000 and y < height * 0.3 and 0.5 < aspect_ratio < 2.0:
+                    detected_object = {'class_name': 'traffic light', 'class_id': 9}
+                    # Update traffic signal position
+                    self.traffic_signal_position = (x + w//2, y + h//2)
+                
+                if detected_object:
+                    confidence = np.random.uniform(0.6, 0.95)
                     
-                    # Filter by aspect ratio (vehicles are typically wider than tall)
-                    aspect_ratio = w / h
-                    if 0.8 < aspect_ratio < 4.0:
-                        # Simulate vehicle classification
-                        vehicle_types = ['car', 'truck', 'bus', 'motorcycle']
-                        class_name = np.random.choice(vehicle_types)
-                        class_id = {'car': 2, 'motorcycle': 3, 'bus': 5, 'truck': 7}[class_name]
-                        confidence = np.random.uniform(0.6, 0.9)
-                        
-                        detections.append({
-                            'bbox': [x, y, w, h],
-                            'class_id': class_id,
-                            'confidence': confidence,
-                            'class_name': class_name
-                        })
-            
-            # If no vehicles detected using contours, add some simulated ones for demo
-            if len(detections) < 2:
-                for i in range(2):
-                    x = np.random.randint(50, width - 150)
-                    y = np.random.randint(int(height * 0.4), int(height * 0.8))
-                    w = np.random.randint(80, 180)
-                    h = np.random.randint(60, 100)
-                    
-                    vehicle_types = ['car', 'truck', 'bus', 'motorcycle']
-                    class_name = np.random.choice(vehicle_types)
-                    class_id = {'car': 2, 'motorcycle': 3, 'bus': 5, 'truck': 7}[class_name]
-                    confidence = np.random.uniform(0.6, 0.9)
+                    # Calculate distance from traffic signal
+                    object_center = (x + w//2, y + h//2)
+                    distance_from_signal = self.calculate_distance(object_center, self.traffic_signal_position)
                     
                     detections.append({
                         'bbox': [x, y, w, h],
-                        'class_id': class_id,
+                        'class_id': detected_object['class_id'],
                         'confidence': confidence,
-                        'class_name': class_name
+                        'class_name': detected_object['class_name'],
+                        'center': object_center,
+                        'distance_from_signal': distance_from_signal
+                        })
+            
+            # Add some simulated traffic objects for demo if needed
+            if len(detections) < 3:
+                object_types = [
+                    {'name': 'car', 'id': 2, 'size': (120, 80)},
+                    {'name': 'person', 'id': 0, 'size': (40, 80)},
+                    {'name': 'bicycle', 'id': 1, 'size': (60, 40)},
+                    {'name': 'truck', 'id': 7, 'size': (160, 100)},
+                    {'name': 'motorcycle', 'id': 3, 'size': (80, 60)}
+                ]
+                
+                for i in range(3 - len(detections)):
+                    obj_type = np.random.choice(object_types)
+                    x = np.random.randint(50, width - obj_type['size'][0])
+                    y = np.random.randint(int(height * 0.4), int(height * 0.8))
+                    w, h = obj_type['size']
+                    
+                    object_center = (x + w//2, y + h//2)
+                    distance_from_signal = self.calculate_distance(object_center, self.traffic_signal_position)
+                    confidence = np.random.uniform(0.6, 0.95)
+                    
+                    detections.append({
+                        'bbox': [x, y, w, h],
+                        'class_id': obj_type['id'],
+                        'confidence': confidence,
+                        'class_name': obj_type['name'],
+                        'center': object_center,
+                        'distance_from_signal': distance_from_signal
                     })
             
-            return detections[:6]  # Limit to 6 vehicles max
+            return detections
             
         except Exception as e:
             logging.error(f"Error in vehicle detection: {str(e)}")
@@ -184,18 +246,46 @@ class TrafficProcessor:
         try:
             height, width = frame.shape[:2]
             
-            # Draw vehicle detections
+            # Count different object types
+            object_counts = {}
+            
+            # Draw traffic signal position indicator
+            if self.traffic_signal_position:
+                cv2.circle(frame, self.traffic_signal_position, 25, (128, 128, 128), 2)
+                cv2.putText(frame, "SIGNAL", (self.traffic_signal_position[0] - 30, self.traffic_signal_position[1] + 40), 
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+            
+            # Draw object detections with enhanced information
             for detection in detections:
                 x, y, w, h = detection['bbox']
                 class_name = detection['class_name']
                 confidence = detection['confidence']
+                distance = detection.get('distance_from_signal', 0)
+                
+                # Count objects by type
+                object_counts[class_name] = object_counts.get(class_name, 0) + 1
+                
+                # Get color for object type
+                color = self.get_object_color(class_name)
                 
                 # Draw bounding box
-                cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)
+                cv2.rectangle(frame, (x, y), (x + w, y + h), color, 2)
                 
-                # Draw label
+                # Draw object label with distance
                 label = f"{class_name}: {confidence:.2f}"
-                cv2.putText(frame, label, (x, y - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+                distance_label = f"Dist: {int(distance)}px"
+                
+                # Label background for better visibility
+                label_size = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)[0]
+                cv2.rectangle(frame, (x, y - 35), (x + max(label_size[0], 120), y), color, -1)
+                
+                cv2.putText(frame, label, (x + 2, y - 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+                cv2.putText(frame, distance_label, (x + 2, y - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (255, 255, 255), 1)
+                
+                # Draw line to traffic signal if close
+                if distance < 200 and self.traffic_signal_position:
+                    center = (x + w//2, y + h//2)
+                    cv2.line(frame, center, self.traffic_signal_position, (255, 255, 0), 1)
             
             # Draw traffic signal status
             signal_color = (0, 0, 255) if signal_status == 'RED' else (0, 255, 255) if signal_status == 'YELLOW' else (0, 255, 0)
@@ -208,9 +298,13 @@ class TrafficProcessor:
                 cv2.putText(frame, f"VIOLATION: {violation['type']}", (10, 70 + i * 30), 
                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
             
-            # Draw vehicle count
-            cv2.putText(frame, f"Vehicles: {len(detections)}", (10, height - 30), 
-                       cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
+            # Draw object counts
+            y_offset = height - 120
+            cv2.putText(frame, "DETECTED OBJECTS:", (10, y_offset), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+            for obj_type, count in object_counts.items():
+                y_offset += 20
+                cv2.putText(frame, f"{obj_type.title()}: {count}", (10, y_offset), 
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.5, self.get_object_color(obj_type), 2)
             
             return frame
             
@@ -328,8 +422,8 @@ class TrafficProcessor:
                 # Update traffic signal
                 signal_status = self.update_traffic_signal(frame_count)
                 
-                # Detect vehicles
-                detections = self.detect_vehicles(frame)
+                # Detect all traffic objects  
+                detections = self.detect_traffic_objects(frame)
                 total_vehicles = max(total_vehicles, len(detections))
                 
                 # Detect violations
